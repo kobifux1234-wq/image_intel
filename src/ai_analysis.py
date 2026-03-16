@@ -5,17 +5,28 @@ from flask import jsonify
 from PIL import Image, ImageOps
 from jinja2 import Template
 
-# Ensure the SCHEMA is defined or imported
 RESPONSE_SCHEMA = {
     "type": "object",
     "properties": {
         "trust_score": {"type": "integer"},
+        "location_match": {"type": "boolean"}, # האם התמונה אכן צולמה שם?
+        "analysis": {"type": "string"},
         "inconsistencies": {"type": "string"},
-        "analysis": {"type": "string"}
+        "verdict": {"type": "string"}
     },
-    "required": ["trust_score", "inconsistencies", "analysis"]
+    "required": ["trust_score", "location_match", "analysis", "inconsistencies", "verdict"]
 }
 
+SUMMARY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "trust_score": {"type": "integer"},
+        "analysis": {"type": "string"},
+        "inconsistencies": {"type": "string"},
+        "verdict": {"type": "string"}
+    },
+    "required": ["trust_score", "analysis", "inconsistencies", "verdict"]
+}
 
 def process_encode_image(pil_img):
     try:
@@ -33,20 +44,17 @@ def process_encode_image(pil_img):
         return None
 
 
-def call_server(prompt_parts, URL):
+def call_server(prompt_parts, URL,schema=RESPONSE_SCHEMA):
     payload = {
         "contents": [{"parts": prompt_parts}],
         "generationConfig": {
             "responseMimeType": "application/json",
-            "responseJsonSchema": RESPONSE_SCHEMA,
-            "temperature": 0.1
+            "responseJsonSchema": schema,
+            "temperature": 0.2
         }
     }
     try:
         response = requests.post(URL, json=payload, timeout=90)
-
-        # הדפסת סטטוס לטרמינל לדיבור קל
-        print(f"DEBUG: Status {response.status_code}")
 
         if response.status_code != 200:
             print(f"DEBUG: Error Text: {response.text}")
@@ -54,16 +62,14 @@ def call_server(prompt_parts, URL):
 
         result = response.json()
 
-        # בדיקה אם התגובה נחסמה ע"י מנגנוני בטיחות
         if 'candidates' not in result or not result['candidates']:
             print(f"DEBUG: No candidates. Safety filter? {result.get('promptFeedback')}")
             return {"analysis": "התגובה נחסמה או ריקה", "trust_score": 0, "inconsistencies": "Safety Block"}
 
-        # חילוץ בטוח של הטקסט
         candidate = result['candidates'][0]
         if 'content' in candidate and 'parts' in candidate['content']:
             raw_text = candidate['content']['parts'][0]['text']
-            # ניקוי תגיות Markdown אם קיימות (לפעמים המודל מוסיף אותן בטעות)
+
             clean_json = raw_text.replace('```json', '').replace('```', '').strip()
             return json.loads(clean_json)
 
@@ -125,11 +131,11 @@ def render_template_simple(results, summary):
                 </div>
             </div>
 
-            <!-- רשימת ממצאים פרטנית -->
+            
             <div class="space-y-12">
                 <h3 class="text-xl font-bold text-slate-800 mr-2 flex items-center">
                     <span class="w-8 h-1 bg-slate-800 ml-3"></span>
-                    פירוט ממצאי ראיות ({{ results|length }})
+                     ({{ results|length }})
                 </h3>
 
                 {% for item in results %}
@@ -163,6 +169,19 @@ def render_template_simple(results, summary):
                                 <h4 class="text-[10px] font-black text-slate-400 uppercase mb-2">Findings:</h4>
                                 <p class="text-slate-700 leading-relaxed text-sm">{{ item.get('analysis', 'אין ניתוח זמין') }}</p>
                             </div>
+                            
+                            {% if item.get('location_match') == True %}
+                            <div class="mt-4 bg-emerald-50 p-3 rounded-lg border border-emerald-200 flex items-center">
+                                <span class="text-emerald-600 ml-2">📍</span>
+                                <p class="text-emerald-800 text-xs font-bold uppercase">Location Verified: Content matches GPS coordinates.</p>
+                            </div>
+                            {% elif item.get('location_match') == False %}
+                            <div class="mt-4 bg-red-50 p-3 rounded-lg border border-red-200 flex items-center">
+                                <span class="text-red-600 ml-2">⚠️</span>
+                                <p class="text-red-800 text-xs font-bold uppercase">Location Mismatch: Image content does not match GPS metadata!</p>
+                            </div>
+                            {% endif %}
+
 
                             <div class="p-5 rounded-2xl border border-red-100 bg-red-50/30">
                                 <h4 class="text-[10px] font-black text-red-600 uppercase mb-2 flex items-center">
@@ -231,7 +250,47 @@ def analayze(image_data, user_key):
             encoded = process_encode_image(pil_img)
             if not encoded: continue
 
-            prompt_text = f"Role: Forensic Expert. Analyze {img_info['filename']}. EXIF: {suspicious_metadata}."
+            # הוספת המיקום המילולי שהתקבל מה-extractor
+            actual_location = img_info.get('location', 'Unknown Location')
+
+            prompt_text = f"""
+            Role: Senior Digital Forensic Expert & Image Analyst.
+Task: Analyze the provided image and its metadata for authenticity, specifically looking for editing software signatures and location plausibility.
+
+Input Data:
+- Filename: {img_info.get('filename', 'unknown')}
+- Metadata: {json.dumps(img_info, indent=2)}
+- Extracted Location: {actual_location}
+- Detected Software: {img_info.get('software', 'None')}
+
+Forensic Instructions:
+1. **Software & Metadata Watchlist**: 
+   - Check the 'Software' field for suspicious signatures like "Intel", "Image Intel", "Adobe", "Photoshop", "GIMP", or "AI". 
+   - If any of these are present, it indicates the file is NOT an original camera-direct export. Flag this as a high-risk inconsistency.
+2. **Geographical Plausibility**:
+   - Compare the visual content to "{actual_location}". 
+   - **Rule**: If the photo is an indoor shot or a close-up (e.g., a book, a person's face), do NOT penalize it for lacking landmarks. If the lighting and setting are "plausible" for a residential/office area at that time, consider it a 'Match'.
+3. **Temporal Consistency**: Compare 'Date Created' vs 'Date Modified'. A gap suggests post-processing.
+4. **Visual Integrity**: Search for "Deepfake" markers, unnatural edges, or "Image Intel" upscaling artifacts (unnatural sharpness).
+
+**Refined Scoring & Software Logic**:
+
+1. **Software Signature Analysis**:
+   - If the software is "Image Intel", "Adobe", or "Windows Photo Editor": Apply a **Technical Penalty (-15 points)**. 
+   - Reason: The file is no longer a "Camera-Original" (Primary Evidence), but has been processed by a computer.
+   - However, if the visual content remains logically consistent and shows no signs of "Cutting/Pasting", do NOT drop the score below 70.
+
+2. **Content Integrity**:
+   - **High Trust (80-100)**: Original camera tags, no software signatures, plausible scene.
+   - **Medium Trust (65-79)**: Contains "Image Intel" or "Adobe" tags, but the image shows NO visual signs of manipulation (consistent noise, natural shadows, no cloning). This is treated as a "Saved/Resized" file.
+   - **Low Trust (0-30)**: Visible "Deepfake" markers, inconsistent pixelation, or a direct mismatch between the visual scene and GPS (e.g., GPS says 'Eilat' but photo shows 'Snow').
+
+3. **Classification**:
+   - In your 'analysis' field, specify if the edit is "Technical/Processing" (Low Risk) or "Structural/Content Change" (High Risk).
+
+Response: Use the JSON schema. Set `location_match` to true if the scene is plausible/compatible.
+
+"""
             if accumulated_context:
                 prompt_text += f" Context from previous: {accumulated_context}"
 
@@ -258,9 +317,21 @@ def analayze(image_data, user_key):
 
     # סיכום סופי
     summary_data = {"analysis": "לא ניתן לייצר סיכום", "trust_score": 0}
+    # Final Summary Logic
     if results_for_template:
-        final_prompt = [{"text": f"Provide a final verdict for this series: {accumulated_context}"}]
-        time.sleep(3)
-        summary_data = call_server(final_prompt, URL)
+        summary_prompt = [{
+            "text": f"""
+            אתה חוקר פורנזי בכיר. לפניך תוצאות ניתוח של מספר תמונות בתיק חקירה:
+            {accumulated_context}
+
+            משימה: ספק סיכום אינטגרטיבי בעברית.
+            1. שקלל את כל הממצאים לציון מהימנות סופי (0-100).
+            2. נתח האם התמונות מחזקות זו את זו או סותרות זו את זו.
+            3. פרט ב'inconsistencies' כל דגל אדום שעלה מהקובץ כולו.
+            4. בשדה 'verdict' כתוב שורת תחתונה חדה (למשל: "הראיות מהימנות" או "קיים חשש כבד לזיוף").
+            """
+        }]
+        time.sleep(1)
+        summary_data = call_server(summary_prompt, URL, schema=SUMMARY_SCHEMA)
 
     return render_template_simple(results_for_template, summary_data)

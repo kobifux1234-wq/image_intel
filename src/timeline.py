@@ -43,7 +43,7 @@ def get_device_logo_html(img):
     text = f"{make} {model}"
 
     if "apple" in text or "iphone" in text:
-        return '<img src="../src/static/logos/apple.png" class="device-logo" alt="Apple logo">'
+        return '<img src="/static/logos/apple.png" class="device-logo" alt="Apple logo">'
 
     if "samsung" in text or "galaxy" in text or "sm-" in text:
         return '<img src="/static/logos/samsung.png" class="device-logo" alt="Samsung logo">'
