@@ -74,5 +74,6 @@ def create_map(images_data):
     if locations:
         m.fit_bounds(locations, max_zoom=12)
 
-    header = '<meta http-equiv="content-type" content="text/html; charset=UTF-8" />'
+    header = '<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><html lang="en">'
+
     return header + m._repr_html_()
