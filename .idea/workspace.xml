@@ -5,29 +5,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="f36bc43e-aaa4-4be8-bc24-632500096344" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/ai_analysis.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/app.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/report.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/image_intel.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/image_intel.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/images/ready/IMG_001.jpg" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/my_photos_map.html" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/my_timeline.html" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/output/test_map.html" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/output/timeline.html" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/analyzer.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/analyzer.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/extractor.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/extractor.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/map_view.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/map_view.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/static/logos/Canon.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/static/logos/apple.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/static/logos/lg.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/static/logos/samsung.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/static/logos/sony.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/static/logos/xiaomi.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/src/templates/index.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/timeline.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/timeline.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/ai_analysis.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/ai_analysis.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -37,8 +16,8 @@
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
       <list>
-        <option value="HTML File" />
         <option value="Python Script" />
+        <option value="HTML File" />
       </list>
     </option>
   </component>
@@ -81,7 +60,7 @@
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.git.unshallow": "true",
     "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
-    "git-widget-placeholder": "feature/updateEx",
+    "git-widget-placeholder": "feature/ready__to__poc",
     "ignore.virus.scanning.warn.message": "true",
     "junie.onboarding.icon.badge.shown": "true",
     "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable",
